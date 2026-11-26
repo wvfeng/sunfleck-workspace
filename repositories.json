@@ -1,0 +1,23 @@
+[
+  {
+    "path": "core",
+    "url": "https://github.com/wvfeng/sunfleck-core.git"
+  },
+  {
+    "path": "devtools",
+    "url": "https://github.com/wvfeng/sunfleck-devtools.git"
+  },
+  {
+    "path": "samples",
+    "url": "https://github.com/wvfeng/sunfleck-samples.git"
+  },
+  {
+    "path": "docs",
+    "url": "https://github.com/wvfeng/sunfleck-docs.git"
+  },
+  {
+    "path": "themes",
+    "url": "https://github.com/wvfeng/sunfleck-themes.git",
+    "optional": true
+  }
+]

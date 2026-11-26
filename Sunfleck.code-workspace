@@ -1,0 +1,32 @@
+{
+  "folders": [
+    {
+      "path": "core"
+    },
+    {
+      "path": "devtools"
+    },
+    {
+      "path": "samples"
+    },
+    {
+      "path": "docs"
+    },
+    {
+      "path": "themes"
+    }
+  ],
+  "settings": {
+    "[fleck]": {
+      "editor.defaultFormatter": "sunfleck.sunfleck",
+      "editor.formatOnSave": true,
+      "editor.tabSize": 2
+    }
+  },
+  "extensions": {
+    "recommendations": [
+      "ms-dotnettools.csharp",
+      "ms-vscode.cmake-tools"
+    ]
+  }
+}
