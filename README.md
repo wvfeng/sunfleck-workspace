@@ -1,4 +1,4 @@
-# Sunfleck 工作区
+# Sunfleck 工作区 1.2.0
 
 此仓库提供多根工作区和独立仓库的克隆清单。当前副本来自原 Sunfleck 仓库提交 `286f092`，各仓库从拆分后的初始提交开始。
 
@@ -11,7 +11,9 @@
 | `docs` | `wvfeng/sunfleck-docs` |
 | `themes` | `wvfeng/sunfleck-themes`，可选 |
 
-远端可用后，在新的工作区运行 `pwsh -File ./bootstrap.ps1`。需要主题时加 `-IncludeOptional`。脚本会保留已有检出。用 VS Code 打开 [Sunfleck.code-workspace](Sunfleck.code-workspace)。
+各仓库的 `v1.2.0` 标签对应同一套发布版本。[Core SDK 1.2.0](https://github.com/wvfeng/sunfleck-core/releases/tag/v1.2.0) 包含桌面和 Wasm 开发包。
+
+在新的工作区运行 `pwsh -File ./bootstrap.ps1`。需要主题时加 `-IncludeOptional`。脚本会保留已有检出。用 VS Code 打开 [Sunfleck.code-workspace](Sunfleck.code-workspace)。
 
 ## Windows 联调
 
@@ -28,5 +30,31 @@ ctest --test-dir samples/out/local --output-on-failure
 dotnet build devtools/tools/development/Sunfleck.Development.csproj "-p:SunfleckSdkRoot=$sdk" -o devtools/out/devtools/tools/development
 dotnet build samples/counter/csharp/fleck/CounterFleck.csproj "-p:SunfleckSdkRoot=$sdk"
 ```
+
+## 按改动选择回归组
+
+在工作区根目录用 PowerShell 运行 `./test-groups.ps1 -List`。脚本使用已构建的原生测试和已安装的 SDK。改动原生代码后先构建对应目标，改动 SDK 后先更新本地安装或用 `-SdkRoot` 指向本次安装。托管测试和语言服务器会在各自的组内构建。Windows 的 `Components` 组需要 Noto Sans Mono，按[字体说明](https://github.com/wvfeng/sunfleck-docs/blob/v1.2.0/site/assets/fonts/README.md)准备文件或将 `SunfleckTestFont` 环境变量设为字体路径。
+
+| 改动 | 建议组 |
+| --- | --- |
+| Fleck 字面量、编译资源与属性映射 | `FleckLiterals` |
+| 属性、集合、选择与订阅 | `Bindings`，涉及原生实现时加 `NativeBindings` |
+| 组件值转换、命令 | `Components`、`Commands` |
+| 反射、生成绑定、验证元数据 | `Bindings,Trim,Aot` |
+| 工程引用、生成符号、C++ 引用 | `Rename`，涉及公共索引或协议时加 `Language` |
+| VS Code 缓冲区与重命名预览 | `EditorRename`，在隔离配置中运行真实宿主 |
+| WslcDesktop 嵌套路径预览 | `WslcRename`，只读检查表单绑定、字段声明和赋值 |
+| 停靠布局、主题 | `Dock` |
+| 捕获、拖动、浮窗、预览层 | `DockWindow`，排查偶发问题用 `DockGpu` |
+
+```powershell
+./test-groups.ps1 -Group Rename,Language
+./test-groups.ps1 -Group Bindings,Components,Commands
+./test-groups.ps1 -Group WslcRename -CompileCommands core/out/s5-app-Release/compile_commands.json
+./test-groups.ps1 -Group DockGpu -Repeat 6
+./test-groups.ps1 -Group Trim,Aot
+```
+
+原生组默认用 Debug 的 `core/out/dscope`，Release 用 `core/out/relscope`，可用 `-BuildDir` 另选。CTest 串行运行，`-Repeat` 只用于原生组，首次失败即停。锁屏等造成的 Skipped 单独记录。真实窗口组和其他应用回归请串行运行。重命名组需要 .NET 10、Node.js、CommunityToolkit.Mvvm 8.4.2 和 libclang。裁剪与 AOT 组固定使用 Release win-x64，分别在 `core/out/groups-*` 发布并执行示例，检测到 IL 警告或非零退出码会报错。
 
 发布版 SDK 可按 `sdk/<版本>/<平台>` 并列安装。文档站构建需要同版本的 Wasm SDK 和桌面版 `fleckc`。各源码仓库使用自己的 Git 历史，工作区 Git 忽略子仓库与本地 SDK。

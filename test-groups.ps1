@@ -1,0 +1,102 @@
+[CmdletBinding()]
+param(
+    [ValidateSet('Dock','DockWindow','DockGpu','FleckLiterals','NativeBindings','Bindings','Components','Commands','Trim','Aot','Rename','Language','EditorRename','WslcRename')]
+    [string[]] $Group,
+    [ValidateSet('Debug','Release')] [string] $Configuration = 'Debug',
+    [string] $SdkRoot,
+    [string] $BuildDir,
+    [string] $WslcRoot = '../WslcDesktop',
+    [string] $CompileCommands,
+    [ValidateRange(1,100)] [int] $Repeat = 1,
+    [switch] $List
+)
+$ErrorActionPreference = 'Stop'
+$native = [ordered]@{
+    Dock = 'dock|dock_theme'
+    DockWindow = 'win32_dock|win32_dock_angle|win32_dock_gpu|x11_dock|x11_dock_gpu'
+    DockGpu = 'win32_dock_gpu|x11_dock_gpu'
+    FleckLiterals = 'fleck_literals|value_literals|fleck_validation|fleck_compiled_resource|fleck_components|fleck_binary_bindings|fleck_binary_selector|property_system|property_bindings|observable_collection|development_metadata'
+    NativeBindings = 'observable_collection|mvvm_contracts|scoped_bindings|scoped_binding_sources|property_bindings|property_system'
+}
+$managed = [ordered]@{ Bindings='--property-bindings'; Components='--components'; Commands='--async-commands' }
+if ($List -or !$Group) {
+    $native; $managed
+    'Trim / Aot   Toolkit Release win-x64 发布、IL 警告和真实运行'
+    'Rename       Roslyn、Toolkit 和 libclang 重命名'
+    'Language     语言服务器集成'
+    'EditorRename VS Code 扩展打包、重命名预览与未保存头文件'
+    'WslcRename   WslcDesktop 真实工程只读预览，可用 -CompileCommands 指定编译数据库'
+    return
+}
+function Invoke-Checked([string]$Tool, [string[]]$Arguments) {
+    & $Tool @Arguments
+    if ($LASTEXITCODE) { throw "$Tool 失败，退出码 $LASTEXITCODE" }
+}
+$previous = @{}
+foreach ($key in 'SunfleckSdkRoot','SunfleckTestFont','SUNFLECK_TOOLKIT','SUNFLECK_REQUIRE_MSBUILD') {
+    $previous[$key] = [Environment]::GetEnvironmentVariable($key)
+}
+Push-Location $PSScriptRoot
+try {
+    if (!$BuildDir) { $BuildDir = if ($Configuration -eq 'Debug') { 'core/out/dscope' } else { 'core/out/relscope' } }
+    $suffix = if ($Configuration -eq 'Debug') { '-debug' } else { '' }
+    $testsBuilt = $false
+    $languageBuilt = $false
+    foreach ($name in $Group) {
+        $publish = $name -in 'Trim','Aot'
+        $mode = if ($publish) { 'Release win-x64' } else { $Configuration }
+        Write-Host "[$name] $mode"
+        if ($native.Contains($name)) {
+            $ctest = (Select-String '^CMAKE_CTEST_COMMAND:INTERNAL=' "$BuildDir/CMakeCache.txt").Line.Split('=',2)[1]
+            Invoke-Checked $ctest @('--test-dir',$BuildDir,'-C',$Configuration,'-j','1','--no-tests=error','--output-on-failure','-R',("^(" + $native[$name] + ')$'),'--repeat',"until-fail:$Repeat")
+            continue
+        }
+        $sdk = if ($SdkRoot) { $SdkRoot } elseif ($publish) { 'sdk/local/windows-x64' } else { "sdk/local/windows-x64$suffix" }
+        $env:SunfleckSdkRoot = (Resolve-Path $sdk).Path
+        if ($publish) {
+            $kind = if ($name -eq 'Trim') { 'Trimmed' } else { 'Aot' }
+            $out = "core/out/groups-$kind"
+            Invoke-Checked dotnet @('publish','samples/toolkit/Services.csproj','-c','Release','-r','win-x64','--self-contained',"-p:Publish$kind=true",'-p:TrimmerSingleWarn=false','-p:ILLinkTreatWarningsAsErrors=true','-p:NuGetAudit=false','--artifacts-path',$out,'-o',"$out/app") | Tee-Object "$out.log"
+            if (Select-String 'warning IL\d+|警告 IL\d+' "$out.log" -Quiet) { throw "发现裁剪警告，参见 $out.log" }
+            Invoke-Checked "./$out/app/Services.exe" @('--test')
+        } elseif ($managed.Contains($name)) {
+            if (!$testsBuilt) {
+                if (!$env:SunfleckTestFont -and (Test-Path docs/site/assets/fonts/NotoSansMono.ttf)) {
+                    $env:SunfleckTestFont = (Resolve-Path docs/site/assets/fonts/NotoSansMono.ttf).Path
+                }
+                if ($IsWindows -and $Group -contains 'Components' -and
+                    (!$env:SunfleckTestFont -or !(Test-Path -LiteralPath $env:SunfleckTestFont -PathType Leaf))) {
+                    throw 'Components 需要 Noto Sans Mono。请设置 SunfleckTestFont 或按 docs/site/assets/fonts/README.md 准备字体。'
+                }
+                Invoke-Checked dotnet @('build','devtools/tests/csharp','-c',$Configuration,'-p:NuGetAudit=false')
+                $testsBuilt = $true
+            }
+            Invoke-Checked dotnet @("devtools/tests/csharp/bin/$Configuration/net10.0/Sunfleck.Tests.dll",$managed[$name])
+            Write-Host "[$name] 通过"
+        } else {
+            if (!$languageBuilt) {
+                Invoke-Checked dotnet @('build','devtools/tools/development','-c',$Configuration,'-p:NuGetAudit=false')
+                $languageBuilt = $true
+            }
+            if ($name -eq 'EditorRename') {
+                Push-Location devtools/editors/vscode
+                try { Invoke-Checked node @('scripts/bundle.js') } finally { Pop-Location }
+                $server = "devtools/tools/development/bin/$Configuration/net10.0/Sunfleck.Development.dll"
+                ./devtools/tests/development/vscode-symbols.ps1 -Extension devtools/editors/vscode -RenameServer $server
+                continue
+            }
+            $env:SUNFLECK_REQUIRE_MSBUILD = '1'
+            $env:SUNFLECK_TOOLKIT = (Resolve-Path samples/toolkit/MainWindow.fleck).Path
+            $parameters = @('devtools/tests/development/lsp-smoke.js',"devtools/tools/development/bin/$Configuration/net10.0/Sunfleck.Development.dll")
+            if ($name -eq 'Rename') { $parameters += '--rename' }
+            if ($name -eq 'WslcRename') {
+                $parameters += @('--wslc',(Resolve-Path -LiteralPath $WslcRoot).Path)
+                if ($CompileCommands) { $parameters += (Resolve-Path -LiteralPath $CompileCommands).Path }
+            }
+            Invoke-Checked node $parameters
+        }
+    }
+} finally {
+    foreach ($key in $previous.Keys) { [Environment]::SetEnvironmentVariable($key,$previous[$key]) }
+    Pop-Location
+}
