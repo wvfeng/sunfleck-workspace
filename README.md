@@ -1,4 +1,4 @@
-# Sunfleck 工作区 1.3.0
+# Sunfleck 工作区 1.3.1
 
 此仓库提供多根工作区和独立仓库的克隆清单。当前副本来自原 Sunfleck 仓库提交 `286f092`，各仓库从拆分后的初始提交开始。
 
@@ -11,7 +11,7 @@
 | `docs` | `wvfeng/sunfleck-docs` |
 | `themes` | `wvfeng/sunfleck-themes`，可选 |
 
-各仓库的 `v1.3.0` 标签对应同一套发布版本。[Core SDK 1.3.0](https://github.com/wvfeng/sunfleck-core/releases/tag/v1.3.0) 包含桌面和 Wasm 开发包。
+各仓库的 `v1.3.1` 标签对应同一套发布版本。[Core SDK 1.3.1](https://github.com/wvfeng/sunfleck-core/releases/tag/v1.3.1) 包含桌面和 Wasm 开发包。
 
 在新的工作区运行 `pwsh -File ./bootstrap.ps1`。需要主题时加 `-IncludeOptional`。脚本会保留已有检出。用 VS Code 打开 [Sunfleck.code-workspace](Sunfleck.code-workspace)。
 
@@ -33,7 +33,7 @@ dotnet build samples/counter/csharp/fleck/CounterFleck.csproj "-p:SunfleckSdkRoo
 
 ## 按改动选择回归组
 
-在工作区根目录用 PowerShell 运行 `./test-groups.ps1 -List`。脚本使用已构建的原生测试和已安装的 SDK。改动原生代码后先构建对应目标，改动 SDK 后先更新本地安装或用 `-SdkRoot` 指向本次安装。托管测试和语言服务器会在各自的组内构建。Windows 的 `Components` 组需要 Noto Sans Mono，按[字体说明](https://github.com/wvfeng/sunfleck-docs/blob/v1.3.0/site/assets/fonts/README.md)准备文件或将 `SunfleckTestFont` 环境变量设为字体路径。
+在工作区根目录用 PowerShell 运行 `./test-groups.ps1 -List`。脚本使用已构建的原生测试和已安装的 SDK。改动原生代码后先构建对应目标，改动 SDK 后先更新本地安装或用 `-SdkRoot` 指向本次安装。托管测试和语言服务器会在各自的组内构建。Windows 的 `Components` 组需要 Noto Sans Mono，按[字体说明](https://github.com/wvfeng/sunfleck-docs/blob/v1.3.1/site/assets/fonts/README.md)准备文件或将 `SunfleckTestFont` 环境变量设为字体路径。
 
 | 改动 | 建议组 |
 | --- | --- |
