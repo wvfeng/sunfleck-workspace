@@ -16,7 +16,7 @@ $native = [ordered]@{
     DockWindow = 'win32_dock|win32_dock_angle|win32_dock_gpu|x11_dock|x11_dock_gpu'
     DockGpu = 'win32_dock_gpu|x11_dock_gpu'
     FleckLiterals = 'fleck_literals|value_literals|fleck_validation|fleck_compiled_resource|fleck_components|fleck_binary_bindings|fleck_binary_selector|property_system|property_bindings|observable_collection|development_metadata'
-    NativeBindings = 'observable_collection|mvvm_contracts|scoped_bindings|scoped_binding_sources|property_bindings|property_system'
+    NativeBindings = 'observable_collection|mvvm_contracts|scoped_bindings|scoped_binding_sources|property_bindings|property_system|binding_group_c|binding_group_cpp|priority_binding_c|priority_binding_cpp'
 }
 $managed = [ordered]@{ Bindings='--property-bindings'; Components='--components'; Commands='--async-commands' }
 if ($List -or !$Group) {
