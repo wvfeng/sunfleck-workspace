@@ -1,4 +1,4 @@
-# Sunfleck 工作区 1.3.2
+# Sunfleck 工作区
 
 此仓库提供多根工作区和独立仓库的克隆清单。当前副本来自原 Sunfleck 仓库提交 `286f092`，各仓库从拆分后的初始提交开始。
 
@@ -11,7 +11,13 @@
 | `docs` | `wvfeng/sunfleck-docs` |
 | `themes` | `wvfeng/sunfleck-themes`，可选 |
 
-各仓库的 `v1.3.2` 标签对应同一套发布版本。[Core SDK 1.3.2](https://github.com/wvfeng/sunfleck-core/releases/tag/v1.3.2) 包含桌面和 Wasm 开发包。
+各仓库独立发布。[Core SDK 1.3.4](https://github.com/wvfeng/sunfleck-core/releases/tag/v1.3.4) 与本工作区 1.3.4 配套。可下载对应平台的 SDK 或按下方步骤从源码安装，再查看[迁移清单](core/docs/sdk-migration.md)、[绑定指南](docs/guides/bindings.md)和[示例索引](samples/README.md)。
+
+| 想试用的功能 | 工作区入口 |
+|---|---|
+| 表单校验、金额、选择与日期 | [报价单](samples/form_editor)、[分组提交与优先级绑定](samples/toolkit) |
+| 键盘、指针、拖放和窗口关闭 | [桌面交互](samples/desktop_interaction)、[窗口互操作](core/docs/window-interop.md) |
+| 表格编辑、排序与定位 | [C++ 库存](samples/mvvm-cpp)、[C# 库存](samples/mvvm-csharp) |
 
 在新的工作区运行 `pwsh -File ./bootstrap.ps1`。需要主题时加 `-IncludeOptional`。脚本会保留已有检出。用 VS Code 打开 [Sunfleck.code-workspace](Sunfleck.code-workspace)。
 
@@ -33,12 +39,15 @@ dotnet build samples/counter/csharp/fleck/CounterFleck.csproj "-p:SunfleckSdkRoo
 
 ## 按改动选择回归组
 
-在工作区根目录用 PowerShell 运行 `./test-groups.ps1 -List`。脚本使用已构建的原生测试和已安装的 SDK。改动原生代码后先构建对应目标，改动 SDK 后先更新本地安装或用 `-SdkRoot` 指向本次安装。托管测试和语言服务器会在各自的组内构建。Windows 的 `Components` 组需要 Noto Sans Mono，按[字体说明](https://github.com/wvfeng/sunfleck-docs/blob/v1.3.2/site/assets/fonts/README.md)准备文件或将 `SunfleckTestFont` 环境变量设为字体路径。
+在工作区根目录用 PowerShell 运行 `./test-groups.ps1 -List`。脚本使用已构建的原生测试和已安装的 SDK。改动原生代码后先构建对应目标，改动 SDK 后先更新本地安装或用 `-SdkRoot` 指向本次安装。托管测试和语言服务器会在各自的组内构建。Windows 的 `Components` 组需要 Noto Sans Mono，按[字体说明](https://github.com/wvfeng/sunfleck-docs/blob/v1.3.4/site/assets/fonts/README.md)准备文件或将 `SunfleckTestFont` 环境变量设为字体路径。
 
 | 改动 | 建议组 |
 | --- | --- |
 | Fleck 字面量、编译资源与属性映射 | `FleckLiterals` |
 | 属性、集合、选择与订阅 | `Bindings`，涉及原生实现时加 `NativeBindings` |
+| 按键、焦点、选区、表格提交、关闭确认 | `Input`，桌面交互另跑 `InputDesktop` |
+| 十进制、NumericBox、EditableChoice、虚拟定位、文本转换、窗口状态 | `P1`，桌面窗口另跑 `P1Desktop` |
+| 日期控件、指针捕获与拖入反馈 | `P2`，真实窗口与系统投放另跑 `P2Desktop` |
 | 组件值转换、命令 | `Components`、`Commands` |
 | 反射、生成绑定、验证元数据 | `Bindings,Trim,Aot` |
 | 工程引用、生成符号、C++ 引用 | `Rename`，涉及公共索引或协议时加 `Language` |

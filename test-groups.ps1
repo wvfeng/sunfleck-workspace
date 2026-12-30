@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('Dock','DockWindow','DockGpu','FleckLiterals','NativeBindings','Bindings','Components','Commands','Trim','Aot','Rename','Language','EditorRename','WslcRename')]
+    [ValidateSet('Dock','DockWindow','DockGpu','FleckLiterals','NativeBindings','Input','InputDesktop','P1','P1Desktop','P2','P2Desktop','Bindings','Components','Commands','Trim','Aot','Rename','Language','EditorRename','WslcRename')]
     [string[]] $Group,
     [ValidateSet('Debug','Release')] [string] $Configuration = 'Debug',
     [string] $SdkRoot,
@@ -15,8 +15,14 @@ $native = [ordered]@{
     Dock = 'dock|dock_theme'
     DockWindow = 'win32_dock|win32_dock_angle|win32_dock_gpu|x11_dock|x11_dock_gpu'
     DockGpu = 'win32_dock_gpu|x11_dock_gpu'
+    Input = 'keyboard|text_selection|grid_commit|window_closing|hosted_text|multi_window|property_bindings|visual_state'
+    InputDesktop = 'keyboard_desktop|window_closing_desktop|native_editing|win32_tree'
+    P1 = 'decimal_bindings_c|decimal_bindings_cpp|decimal_view|decimal_component|editable_choice|window_state|virtual_navigation|text_converter|numeric_box'
+    P1Desktop = 'window_state_desktop|keyboard_desktop|window_closing_desktop|win32_multi_window|native_editing'
+    P2 = 'date_picker|pointer_capture|drag_feedback|keyboard|text_selection|hosted_text|editable_choice|virtual_navigation'
+    P2Desktop = 'pointer_capture_desktop|win32_drop|keyboard_desktop|native_editing|win32_multi_window'
     FleckLiterals = 'fleck_literals|value_literals|fleck_validation|fleck_compiled_resource|fleck_components|fleck_binary_bindings|fleck_binary_selector|property_system|property_bindings|observable_collection|development_metadata'
-    NativeBindings = 'observable_collection|mvvm_contracts|scoped_bindings|scoped_binding_sources|property_bindings|property_system|binding_group_c|binding_group_cpp|priority_binding_c|priority_binding_cpp'
+    NativeBindings = 'observable_collection|mvvm_contracts|scoped_bindings|scoped_binding_sources|property_bindings|property_system|binding_group_c|binding_group_cpp|priority_binding_c|priority_binding_cpp|decimal|decimal_bindings_c|decimal_bindings_cpp'
 }
 $managed = [ordered]@{ Bindings='--property-bindings'; Components='--components'; Commands='--async-commands' }
 if ($List -or !$Group) {
