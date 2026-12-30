@@ -21,6 +21,10 @@
 
 在新的工作区运行 `pwsh -File ./bootstrap.ps1`。需要主题时加 `-IncludeOptional`。脚本会保留已有检出。用 VS Code 打开 [Sunfleck.code-workspace](Sunfleck.code-workspace)。
 
+## 版本发布
+
+推送任一仓库的版本标签前，按 [GitHub Release 正文要求](core/docs/distribution.md#github-release-正文要求)准备该仓库的中文更新说明。发布后逐仓核对 Release 页面，确保正文写明主要变化及其影响，不能只有 `Full Changelog` 链接。
+
 ## Windows 联调
 
 在 Visual Studio x64 开发者终端从工作区根目录运行。
