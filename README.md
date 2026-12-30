@@ -23,7 +23,7 @@
 
 ## 版本发布
 
-推送任一仓库的版本标签前，按 [GitHub Release 正文要求](core/docs/distribution.md#github-release-正文要求)准备该仓库的中文更新说明。发布后逐仓核对 Release 页面，确保正文写明主要变化及其影响，不能只有 `Full Changelog` 链接。
+按 [GitHub Release 正文要求](core/docs/distribution.md#github-release-正文要求)撰写中文更新说明，先将 `.github/release-notes/<完整标签>.md` 提交到对应仓库，再创建并推送标签。发布后逐仓核对 Release 页面，确保正文写明主要变化及其影响，不能只有 `Full Changelog` 链接。
 
 ## Windows 联调
 
