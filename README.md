@@ -55,7 +55,7 @@ dotnet build samples/counter/csharp/fleck/CounterFleck.csproj "-p:SunfleckSdkRoo
 | 节点自绘、装饰层、原生控件宿主、视觉布局和宿主绘制 | `Drawing`，涉及 C# 接口或安装包时运行 `P0` |
 | 属性、集合、选择与订阅 | `Bindings`，涉及原生实现时加 `NativeBindings` |
 | 按键、焦点、选区、表格提交、关闭确认 | `Input`，桌面交互另跑 `InputDesktop` |
-| 十进制、NumericBox、EditableChoice、虚拟定位、文本转换、窗口状态 | `P1`，桌面窗口另跑 `P1Desktop` |
+| 文本编辑、控件及项模板、区域设置、模态窗口、反向绑定、集合分组及原 P1 用例 | `P1`，桌面窗口另跑 `P1Desktop` |
 | 日期控件、指针捕获与拖入反馈 | `P2`，真实窗口与系统投放另跑 `P2Desktop` |
 | 组件值转换、命令 | `Components`、`Commands` |
 | 反射、生成绑定、验证元数据 | `Bindings,Trim,Aot` |
@@ -77,6 +77,15 @@ cmake --install core/out/local --prefix sdk/local/windows-x64
 ```
 
 `P0` 依次运行 `NativeBindings`、`Drawing`、`DataGrid`、已安装 SDK 中的 C# `Consumer.csproj`、`Bindings`、`Components` 和 `Commands`。脚本会检查原生用例是否齐全，并对照源码检查安装的 Consumer 入口与 P0 测试源码。托管构建输出位于 `-BuildDir` 下的 `groups-p0/<配置>`，不会写入 SDK。组合指定上述组时，每组只运行一次。
+
+### 开发版 P1 回归
+
+使用同一次本地构建的原生测试和安装版 SDK。P1 逐项确认原生用例存在，再运行安装目录的 C# Consumer。联合运行 P0、P1 时只执行一次 Consumer。P1Desktop 需要交互桌面，覆盖模态窗口输入隔离、键盘、窗口状态和关闭流程。
+
+```powershell
+./test-groups.ps1 -Group P0,P1 -Configuration Release -BuildDir core/out/local -SdkRoot sdk/local/windows-x64
+./test-groups.ps1 -Group P1Desktop -Configuration Release -BuildDir core/out/local
+```
 
 Windows 交互桌面上可另跑原生子窗口集成、装饰层拖动与取消、自绘窗口和 D3D11 像素对照。D3D11 用例要求配置时启用 `UI_ENABLE_D3D11` 并具备可用设备。
 

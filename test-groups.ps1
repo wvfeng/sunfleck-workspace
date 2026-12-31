@@ -17,8 +17,8 @@ $native = [ordered]@{
     DockGpu = 'win32_dock_gpu|x11_dock_gpu'
     Input = 'keyboard|text_selection|grid_commit|window_closing|hosted_text|multi_window|property_bindings|visual_state'
     InputDesktop = 'keyboard_desktop|window_closing_desktop|native_editing|win32_tree'
-    P1 = 'decimal_bindings_c|decimal_bindings_cpp|decimal_view|decimal_component|editable_choice|window_state|virtual_navigation|text_converter|numeric_box'
-    P1Desktop = 'window_state_desktop|keyboard_desktop|window_closing_desktop|win32_multi_window|native_editing'
+    P1 = 'decimal_bindings_c|decimal_bindings_cpp|decimal_view|decimal_component|editable_choice|window_state|virtual_navigation|text_converter|numeric_box|date_picker|text_editing|control_templates|item_types|modal_window|regional_settings|reverse_binding|collection_groups'
+    P1Desktop = 'modal_window_desktop|window_state_desktop|keyboard_desktop|window_closing_desktop|win32_multi_window|native_editing'
     P2 = 'date_picker|pointer_capture|drag_feedback|keyboard|text_selection|hosted_text|editable_choice|virtual_navigation'
     P2Desktop = 'pointer_capture_desktop|win32_drop|keyboard_desktop|native_editing|win32_multi_window'
     FleckLiterals = 'fleck_literals|value_literals|fleck_validation|fleck_compiled_resource|fleck_components|fleck_binary_bindings|fleck_binary_selector|property_system|property_bindings|observable_collection|development_metadata'
@@ -64,14 +64,14 @@ try {
         Write-Host "[$name] $mode"
         if ($native.Contains($name)) {
             $ctest = (Select-String '^CMAKE_CTEST_COMMAND:INTERNAL=' "$BuildDir/CMakeCache.txt").Line.Split('=',2)[1]
-            if (($name -in 'NativeBindings','Drawing','DataGrid') -and $Group -contains 'P0') {
+            if ($name -eq 'P1' -or (($name -in 'NativeBindings','Drawing','DataGrid') -and $Group -contains 'P0')) {
                 $inventory = Invoke-Checked $ctest @('--test-dir',$BuildDir,'-C',$Configuration,'--show-only=json-v1') | ConvertFrom-Json
                 foreach ($test in $native[$name].Split('|')) {
                     if ($test -notin $inventory.tests.name) { throw "缺少原生测试 $test，请重新配置并构建 $BuildDir。" }
                 }
             }
             Invoke-Checked $ctest @('--test-dir',$BuildDir,'-C',$Configuration,'-j','1','--no-tests=error','--output-on-failure','-R',("^(" + $native[$name] + ')$'),'--repeat',"until-fail:$Repeat")
-            continue
+            if ($name -ne 'P1' -or $Group -contains 'P0') { continue }
         }
         $sdk = if ($SdkRoot) { $SdkRoot } elseif ($publish) { 'sdk/local/windows-x64' } else { "sdk/local/windows-x64$suffix" }
         $env:SunfleckSdkRoot = (Resolve-Path $sdk).Path
@@ -81,10 +81,12 @@ try {
             Invoke-Checked dotnet @('publish','samples/toolkit/Services.csproj','-c','Release','-r','win-x64','--self-contained',"-p:Publish$kind=true",'-p:TrimmerSingleWarn=false','-p:ILLinkTreatWarningsAsErrors=true','-p:NuGetAudit=false','--artifacts-path',$out,'-o',"$out/app") | Tee-Object "$out.log"
             if (Select-String 'warning IL\d+|警告 IL\d+' "$out.log" -Quiet) { throw "发现裁剪警告，参见 $out.log" }
             Invoke-Checked "./$out/app/Services.exe" @('--test')
-        } elseif ($name -eq 'P0') {
+        } elseif ($name -in 'P0','P1') {
             $examples = "$env:SunfleckSdkRoot/share/sunfleck/examples"
             foreach ($file in 'Consumer.csproj','Program.cs','ExtendedPropertyChecks.cs','RoutedEventChecks.cs','NodeChildrenChecks.cs','DrawingChecks.cs','AdornerChecks.cs',
-                    'NativeControlChecks.cs','GridCommitChecks.cs','GridEditorChecks.cs','GridFrozenChecks.cs','GridSelectionChecks.cs','GridRowCommitChecks.cs') {
+                    'NativeControlChecks.cs','GridCommitChecks.cs','GridEditorChecks.cs','GridFrozenChecks.cs','GridSelectionChecks.cs','GridRowCommitChecks.cs',
+                    'TextEditingChecks.cs','ControlTemplateChecks.cs','ItemTypeChecks.cs','ModalWindowChecks.cs',
+                    'RegionalSettingsChecks.cs','ReverseBindingChecks.cs','CollectionGroupChecks.cs') {
                 if (!(Test-Path -LiteralPath "$examples/$file" -PathType Leaf) -or
                     (Get-FileHash -LiteralPath "$examples/$file").Hash -ne (Get-FileHash -LiteralPath "core/tests/sdk/consumer/$file").Hash) {
                     throw "安装版 SDK 的 $file 缺失或与当前源码不一致，请重新安装 SDK 并检查 -SdkRoot。"
@@ -92,12 +94,12 @@ try {
             }
             $runtime = (Select-String '^DOTNET_EXECUTABLE:FILEPATH=' "$BuildDir/CMakeCache.txt").Line
             if ($runtime) { $testDotnet = $runtime.Split('=',2)[1] }
-            $out = Join-Path (Resolve-Path -LiteralPath $BuildDir).Path "groups-p0/$Configuration"
+            $out = Join-Path (Resolve-Path -LiteralPath $BuildDir).Path "groups-$($name.ToLowerInvariant())/$Configuration"
             $testOptions = @('--artifacts-path',"$out/artifacts",'--no-incremental',"-p:SunfleckSdkRoot=$env:SunfleckSdkRoot")
-            Write-Host "[P0] SDK $env:SunfleckSdkRoot"
+            Write-Host "[$name] SDK $env:SunfleckSdkRoot"
             Invoke-Checked $testDotnet (@('build',"$examples/Consumer.csproj",'-c',$Configuration,'-p:NuGetAudit=false','-o',"$out/consumer") + $testOptions)
             Invoke-Checked $testDotnet @("$out/consumer/Consumer.dll")
-            Write-Host '[P0] SDK Consumer 通过'
+            Write-Host "[$name] SDK Consumer 通过"
             $testBin = "$out/tests"
             $testOptions += @('-o',$testBin)
         } elseif ($managed.Contains($name)) {
