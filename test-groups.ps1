@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('Dock','DockWindow','DockGpu','FleckLiterals','NativeBindings','Input','InputDesktop','P0','P1','P1Desktop','P2','P2Desktop','Bindings','Components','Commands','Trim','Aot','Rename','Language','EditorRename','WslcRename')]
+    [ValidateSet('Dock','DockWindow','DockGpu','FleckLiterals','NativeBindings','Drawing','Input','InputDesktop','P0','P1','P1Desktop','P2','P2Desktop','Bindings','Components','Commands','Trim','Aot','Rename','Language','EditorRename','WslcRename')]
     [string[]] $Group,
     [ValidateSet('Debug','Release')] [string] $Configuration = 'Debug',
     [string] $SdkRoot,
@@ -22,12 +22,13 @@ $native = [ordered]@{
     P2 = 'date_picker|pointer_capture|drag_feedback|keyboard|text_selection|hosted_text|editable_choice|virtual_navigation'
     P2Desktop = 'pointer_capture_desktop|win32_drop|keyboard_desktop|native_editing|win32_multi_window'
     FleckLiterals = 'fleck_literals|value_literals|fleck_validation|fleck_compiled_resource|fleck_components|fleck_binary_bindings|fleck_binary_selector|property_system|property_bindings|observable_collection|development_metadata'
+    Drawing = 'drawing_context|visual_layout|hosted_runtime'
     NativeBindings = 'observable_collection|mvvm_contracts|scoped_bindings|scoped_binding_sources|property_bindings|property_system|extended_properties|routed_events|node_children|binding_group_c|binding_group_cpp|priority_binding_c|priority_binding_cpp|decimal|decimal_bindings_c|decimal_bindings_cpp'
 }
 $managed = [ordered]@{ Bindings='--property-bindings'; Components='--components'; Commands='--async-commands' }
 if ($List -or !$Group) {
     $native; $managed
-    'P0           NativeBindings、安装版 SDK 的 C# Consumer、Bindings、Components、Commands'
+    'P0           NativeBindings、Drawing、安装版 SDK 的 C# Consumer、Bindings、Components、Commands'
     'Trim / Aot   Toolkit Release win-x64 发布、IL 警告和真实运行'
     'Rename       Roslyn、Toolkit 和 libclang 重命名'
     'Language     语言服务器集成'
@@ -51,7 +52,7 @@ try {
     $testOptions = @()
     $testBin = "devtools/tests/csharp/bin/$Configuration/net10.0"
     if ($Group -contains 'P0') {
-        $suite = 'NativeBindings','P0','Bindings','Components','Commands'
+        $suite = 'NativeBindings','Drawing','P0','Bindings','Components','Commands'
         $Group = $suite + @($Group | Where-Object { $_ -notin $suite })
     }
     $testsBuilt = $false
@@ -62,9 +63,9 @@ try {
         Write-Host "[$name] $mode"
         if ($native.Contains($name)) {
             $ctest = (Select-String '^CMAKE_CTEST_COMMAND:INTERNAL=' "$BuildDir/CMakeCache.txt").Line.Split('=',2)[1]
-            if ($name -eq 'NativeBindings' -and $Group -contains 'P0') {
+            if (($name -in 'NativeBindings','Drawing') -and $Group -contains 'P0') {
                 $inventory = Invoke-Checked $ctest @('--test-dir',$BuildDir,'-C',$Configuration,'--show-only=json-v1') | ConvertFrom-Json
-                foreach ($test in $native.NativeBindings.Split('|')) {
+                foreach ($test in $native[$name].Split('|')) {
                     if ($test -notin $inventory.tests.name) { throw "缺少原生测试 $test，请重新配置并构建 $BuildDir。" }
                 }
             }
@@ -81,7 +82,7 @@ try {
             Invoke-Checked "./$out/app/Services.exe" @('--test')
         } elseif ($name -eq 'P0') {
             $examples = "$env:SunfleckSdkRoot/share/sunfleck/examples"
-            foreach ($file in 'Consumer.csproj','Program.cs','ExtendedPropertyChecks.cs','RoutedEventChecks.cs','NodeChildrenChecks.cs') {
+            foreach ($file in 'Consumer.csproj','Program.cs','ExtendedPropertyChecks.cs','RoutedEventChecks.cs','NodeChildrenChecks.cs','DrawingChecks.cs') {
                 if (!(Test-Path -LiteralPath "$examples/$file" -PathType Leaf) -or
                     (Get-FileHash -LiteralPath "$examples/$file").Hash -ne (Get-FileHash -LiteralPath "core/tests/sdk/consumer/$file").Hash) {
                     throw "安装版 SDK 的 $file 缺失或与当前源码不一致，请重新安装 SDK 并检查 -SdkRoot。"
