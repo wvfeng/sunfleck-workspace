@@ -50,8 +50,9 @@ dotnet build samples/counter/csharp/fleck/CounterFleck.csproj "-p:SunfleckSdkRoo
 | 改动 | 建议组 |
 | --- | --- |
 | Fleck 字面量、编译资源与属性映射 | `FleckLiterals` |
-| 开发版自定义属性、附加属性、路由事件、动态子节点、通用自绘与装饰层 | `P0`，包含原生、安装版 SDK 和 DevTools 回归 |
-| 节点自绘、装饰层、视觉布局和宿主绘制 | `Drawing`，涉及 C# 接口或安装包时运行 `P0` |
+| 开发版自定义属性、附加属性、路由事件、动态子节点、自绘、装饰层、原生控件宿主和 DataGrid | `P0`，包含原生、安装版 SDK 和 DevTools 回归 |
+| DataGrid 模板编辑、冻结列、单元格选区、行级提交和虚拟导航 | `DataGrid`，原生非交互回归 |
+| 节点自绘、装饰层、原生控件宿主、视觉布局和宿主绘制 | `Drawing`，涉及 C# 接口或安装包时运行 `P0` |
 | 属性、集合、选择与订阅 | `Bindings`，涉及原生实现时加 `NativeBindings` |
 | 按键、焦点、选区、表格提交、关闭确认 | `Input`，桌面交互另跑 `InputDesktop` |
 | 十进制、NumericBox、EditableChoice、虚拟定位、文本转换、窗口状态 | `P1`，桌面窗口另跑 `P1Desktop` |
@@ -75,11 +76,12 @@ cmake --install core/out/local --prefix sdk/local/windows-x64
 ./test-groups.ps1 -Group P0 -Configuration Release -BuildDir core/out/local -SdkRoot sdk/local/windows-x64
 ```
 
-`P0` 依次运行 `NativeBindings`、`Drawing`、已安装 SDK 中的 C# `Consumer.csproj`、`Bindings`、`Components` 和 `Commands`。脚本会检查原生用例是否齐全，并对照源码检查安装的 Consumer 入口与五项 P0 测试。托管构建输出位于 `-BuildDir` 下的 `groups-p0/<配置>`，不会写入 SDK。组合指定上述组时，每组只运行一次。
+`P0` 依次运行 `NativeBindings`、`Drawing`、`DataGrid`、已安装 SDK 中的 C# `Consumer.csproj`、`Bindings`、`Components` 和 `Commands`。脚本会检查原生用例是否齐全，并对照源码检查安装的 Consumer 入口与 P0 测试源码。托管构建输出位于 `-BuildDir` 下的 `groups-p0/<配置>`，不会写入 SDK。组合指定上述组时，每组只运行一次。
 
-Windows 交互桌面上可另跑装饰层拖动与取消、自绘窗口和 D3D11 像素对照。D3D11 用例要求配置时启用 `UI_ENABLE_D3D11` 并具备可用设备。
+Windows 交互桌面上可另跑原生子窗口集成、装饰层拖动与取消、自绘窗口和 D3D11 像素对照。D3D11 用例要求配置时启用 `UI_ENABLE_D3D11` 并具备可用设备。
 
 ```powershell
+ctest --test-dir core/out/local -C Release -R '^native_control_host_(desktop|d3d11)$' --no-tests=error --output-on-failure
 ctest --test-dir core/out/local -C Release -R '^adorner_layer_desktop$' --no-tests=error --output-on-failure
 ctest --test-dir core/out/local -C Release -R '^drawing_context_desktop$' --no-tests=error --output-on-failure
 ctest --test-dir core/out/local -C Release -R '^drawing_context_d3d11$' --no-tests=error --output-on-failure
