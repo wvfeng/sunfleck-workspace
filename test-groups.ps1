@@ -22,7 +22,7 @@ $native = [ordered]@{
     P2 = 'date_picker|pointer_capture|drag_feedback|keyboard|text_selection|hosted_text|editable_choice|virtual_navigation'
     P2Desktop = 'pointer_capture_desktop|win32_drop|keyboard_desktop|native_editing|win32_multi_window'
     FleckLiterals = 'fleck_literals|value_literals|fleck_validation|fleck_compiled_resource|fleck_components|fleck_binary_bindings|fleck_binary_selector|property_system|property_bindings|observable_collection|development_metadata'
-    Drawing = 'drawing_context|visual_layout|hosted_runtime'
+    Drawing = 'drawing_context|adorner_layer|visual_layout|hosted_runtime'
     NativeBindings = 'observable_collection|mvvm_contracts|scoped_bindings|scoped_binding_sources|property_bindings|property_system|extended_properties|routed_events|node_children|binding_group_c|binding_group_cpp|priority_binding_c|priority_binding_cpp|decimal|decimal_bindings_c|decimal_bindings_cpp'
 }
 $managed = [ordered]@{ Bindings='--property-bindings'; Components='--components'; Commands='--async-commands' }
@@ -82,7 +82,7 @@ try {
             Invoke-Checked "./$out/app/Services.exe" @('--test')
         } elseif ($name -eq 'P0') {
             $examples = "$env:SunfleckSdkRoot/share/sunfleck/examples"
-            foreach ($file in 'Consumer.csproj','Program.cs','ExtendedPropertyChecks.cs','RoutedEventChecks.cs','NodeChildrenChecks.cs','DrawingChecks.cs') {
+            foreach ($file in 'Consumer.csproj','Program.cs','ExtendedPropertyChecks.cs','RoutedEventChecks.cs','NodeChildrenChecks.cs','DrawingChecks.cs','AdornerChecks.cs') {
                 if (!(Test-Path -LiteralPath "$examples/$file" -PathType Leaf) -or
                     (Get-FileHash -LiteralPath "$examples/$file").Hash -ne (Get-FileHash -LiteralPath "core/tests/sdk/consumer/$file").Hash) {
                     throw "安装版 SDK 的 $file 缺失或与当前源码不一致，请重新安装 SDK 并检查 -SdkRoot。"
