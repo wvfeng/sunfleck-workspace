@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('Dock','DockWindow','DockGpu','FleckLiterals','NativeBindings','Input','InputDesktop','P1','P1Desktop','P2','P2Desktop','Bindings','Components','Commands','Trim','Aot','Rename','Language','EditorRename','WslcRename')]
+    [ValidateSet('Dock','DockWindow','DockGpu','FleckLiterals','NativeBindings','Input','InputDesktop','P0','P1','P1Desktop','P2','P2Desktop','Bindings','Components','Commands','Trim','Aot','Rename','Language','EditorRename','WslcRename')]
     [string[]] $Group,
     [ValidateSet('Debug','Release')] [string] $Configuration = 'Debug',
     [string] $SdkRoot,
@@ -27,6 +27,7 @@ $native = [ordered]@{
 $managed = [ordered]@{ Bindings='--property-bindings'; Components='--components'; Commands='--async-commands' }
 if ($List -or !$Group) {
     $native; $managed
+    'P0           NativeBindings、安装版 SDK 的 C# Consumer、Bindings、Components、Commands'
     'Trim / Aot   Toolkit Release win-x64 发布、IL 警告和真实运行'
     'Rename       Roslyn、Toolkit 和 libclang 重命名'
     'Language     语言服务器集成'
@@ -46,6 +47,13 @@ Push-Location $PSScriptRoot
 try {
     if (!$BuildDir) { $BuildDir = if ($Configuration -eq 'Debug') { 'core/out/dscope' } else { 'core/out/relscope' } }
     $suffix = if ($Configuration -eq 'Debug') { '-debug' } else { '' }
+    $testDotnet = 'dotnet'
+    $testOptions = @()
+    $testBin = "devtools/tests/csharp/bin/$Configuration/net10.0"
+    if ($Group -contains 'P0') {
+        $suite = 'NativeBindings','P0','Bindings','Components','Commands'
+        $Group = $suite + @($Group | Where-Object { $_ -notin $suite })
+    }
     $testsBuilt = $false
     $languageBuilt = $false
     foreach ($name in $Group) {
@@ -54,6 +62,12 @@ try {
         Write-Host "[$name] $mode"
         if ($native.Contains($name)) {
             $ctest = (Select-String '^CMAKE_CTEST_COMMAND:INTERNAL=' "$BuildDir/CMakeCache.txt").Line.Split('=',2)[1]
+            if ($name -eq 'NativeBindings' -and $Group -contains 'P0') {
+                $inventory = Invoke-Checked $ctest @('--test-dir',$BuildDir,'-C',$Configuration,'--show-only=json-v1') | ConvertFrom-Json
+                foreach ($test in $native.NativeBindings.Split('|')) {
+                    if ($test -notin $inventory.tests.name) { throw "缺少原生测试 $test，请重新配置并构建 $BuildDir。" }
+                }
+            }
             Invoke-Checked $ctest @('--test-dir',$BuildDir,'-C',$Configuration,'-j','1','--no-tests=error','--output-on-failure','-R',("^(" + $native[$name] + ')$'),'--repeat',"until-fail:$Repeat")
             continue
         }
@@ -65,6 +79,24 @@ try {
             Invoke-Checked dotnet @('publish','samples/toolkit/Services.csproj','-c','Release','-r','win-x64','--self-contained',"-p:Publish$kind=true",'-p:TrimmerSingleWarn=false','-p:ILLinkTreatWarningsAsErrors=true','-p:NuGetAudit=false','--artifacts-path',$out,'-o',"$out/app") | Tee-Object "$out.log"
             if (Select-String 'warning IL\d+|警告 IL\d+' "$out.log" -Quiet) { throw "发现裁剪警告，参见 $out.log" }
             Invoke-Checked "./$out/app/Services.exe" @('--test')
+        } elseif ($name -eq 'P0') {
+            $examples = "$env:SunfleckSdkRoot/share/sunfleck/examples"
+            foreach ($file in 'Consumer.csproj','Program.cs','ExtendedPropertyChecks.cs','RoutedEventChecks.cs','NodeChildrenChecks.cs') {
+                if (!(Test-Path -LiteralPath "$examples/$file" -PathType Leaf) -or
+                    (Get-FileHash -LiteralPath "$examples/$file").Hash -ne (Get-FileHash -LiteralPath "core/tests/sdk/consumer/$file").Hash) {
+                    throw "安装版 SDK 的 $file 缺失或与当前源码不一致，请重新安装 SDK 并检查 -SdkRoot。"
+                }
+            }
+            $runtime = (Select-String '^DOTNET_EXECUTABLE:FILEPATH=' "$BuildDir/CMakeCache.txt").Line
+            if ($runtime) { $testDotnet = $runtime.Split('=',2)[1] }
+            $out = Join-Path (Resolve-Path -LiteralPath $BuildDir).Path "groups-p0/$Configuration"
+            $testOptions = @('--artifacts-path',"$out/artifacts",'--no-incremental',"-p:SunfleckSdkRoot=$env:SunfleckSdkRoot")
+            Write-Host "[P0] SDK $env:SunfleckSdkRoot"
+            Invoke-Checked $testDotnet (@('build',"$examples/Consumer.csproj",'-c',$Configuration,'-p:NuGetAudit=false','-o',"$out/consumer") + $testOptions)
+            Invoke-Checked $testDotnet @("$out/consumer/Consumer.dll")
+            Write-Host '[P0] SDK Consumer 通过'
+            $testBin = "$out/tests"
+            $testOptions += @('-o',$testBin)
         } elseif ($managed.Contains($name)) {
             if (!$testsBuilt) {
                 if (!$env:SunfleckTestFont -and (Test-Path docs/site/assets/fonts/NotoSansMono.ttf)) {
@@ -74,10 +106,10 @@ try {
                     (!$env:SunfleckTestFont -or !(Test-Path -LiteralPath $env:SunfleckTestFont -PathType Leaf))) {
                     throw 'Components 需要 Noto Sans Mono。请设置 SunfleckTestFont 或按 docs/site/assets/fonts/README.md 准备字体。'
                 }
-                Invoke-Checked dotnet @('build','devtools/tests/csharp','-c',$Configuration,'-p:NuGetAudit=false')
+                Invoke-Checked $testDotnet (@('build','devtools/tests/csharp','-c',$Configuration,'-p:NuGetAudit=false') + $testOptions)
                 $testsBuilt = $true
             }
-            Invoke-Checked dotnet @("devtools/tests/csharp/bin/$Configuration/net10.0/Sunfleck.Tests.dll",$managed[$name])
+            Invoke-Checked $testDotnet @("$testBin/Sunfleck.Tests.dll",$managed[$name])
             Write-Host "[$name] 通过"
         } else {
             if (!$languageBuilt) {

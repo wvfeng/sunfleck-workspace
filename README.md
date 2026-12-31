@@ -48,6 +48,7 @@ dotnet build samples/counter/csharp/fleck/CounterFleck.csproj "-p:SunfleckSdkRoo
 | 改动 | 建议组 |
 | --- | --- |
 | Fleck 字面量、编译资源与属性映射 | `FleckLiterals` |
+| 开发版自定义属性、附加属性、路由事件与动态子节点 | `P0`，包含原生、安装版 SDK 和 DevTools 回归 |
 | 属性、集合、选择与订阅 | `Bindings`，涉及原生实现时加 `NativeBindings` |
 | 按键、焦点、选区、表格提交、关闭确认 | `Input`，桌面交互另跑 `InputDesktop` |
 | 十进制、NumericBox、EditableChoice、虚拟定位、文本转换、窗口状态 | `P1`，桌面窗口另跑 `P1Desktop` |
@@ -59,6 +60,21 @@ dotnet build samples/counter/csharp/fleck/CounterFleck.csproj "-p:SunfleckSdkRoo
 | WslcDesktop 嵌套路径预览 | `WslcRename`，只读检查表单绑定、字段声明和赋值 |
 | 停靠布局、主题 | `Dock` |
 | 捕获、拖动、浮窗、预览层 | `DockWindow`，排查偶发问题用 `DockGpu` |
+
+### 开发版 P0 回归
+
+沿用上面的 Windows 联调目录时，先开启原生测试，重新构建并安装当前源码。Windows 上按 `Components` 的要求准备字体。
+
+```powershell
+cmake -S core -B core/out/local -G Ninja -DCMAKE_BUILD_TYPE=Release -DUI_BUILD_CSHARP=ON -DBUILD_TESTING=ON
+cmake --build core/out/local --parallel
+cmake --install core/out/local --prefix sdk/local/windows-x64
+./test-groups.ps1 -Group P0 -Configuration Release -BuildDir core/out/local -SdkRoot sdk/local/windows-x64
+```
+
+`P0` 依次运行 `NativeBindings`、已安装 SDK 中的 C# `Consumer.csproj`、`Bindings`、`Components` 和 `Commands`。脚本会检查原生用例是否齐全，并对照源码检查安装的 Consumer 入口与三项 P0 测试。托管构建输出位于 `-BuildDir` 下的 `groups-p0/<配置>`，不会写入 SDK。组合指定上述组时，每组只运行一次。
+
+### 其他回归示例
 
 ```powershell
 ./test-groups.ps1 -Group Rename,Language
