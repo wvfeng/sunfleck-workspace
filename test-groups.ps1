@@ -56,6 +56,33 @@ try {
         $suite = 'NativeBindings','Drawing','DataGrid','P0','Bindings','Components','Commands'
         $Group = $suite + @($Group | Where-Object { $_ -notin $suite })
     }
+    $nativeGroups = @($Group | Where-Object { $native.Contains($_) })
+    if ($nativeGroups.Count) {
+        $cache = @(Get-Content -LiteralPath "$BuildDir/CMakeCache.txt")
+        $command = $cache -match '^CMAKE_CTEST_COMMAND:INTERNAL='
+        if (!$command) { throw "在 $BuildDir/CMakeCache.txt 中找不到 CTest，请重新配置构建目录。" }
+        $ctest = $command[0].Split('=',2)[1]
+        # Dock 的候选用例跨平台，只有当前平台及已启用后端的用例是必需的。
+        if ($nativeGroups -contains 'DockWindow' -or $nativeGroups -contains 'DockGpu') {
+            $windows = $env:OS -eq 'Windows_NT'
+            $gles = $cache -match '^UI_ENABLE_GLES3:BOOL=(ON|TRUE|YES|1)$'
+            $d3d = $cache -match '^UI_ENABLE_D3D11:BOOL=(ON|TRUE|YES|1)$'
+            $dock = if ($windows) { 'win32_dock' } else { 'x11_dock' }
+            $native.DockGpu = "${dock}_gpu"
+            $native.DockWindow = $dock
+            if ($windows -and $gles) { $native.DockWindow += '|win32_dock_angle' }
+            if ($gles -or ($windows -and $d3d)) { $native.DockWindow += '|' + $native.DockGpu }
+        }
+        # --no-tests=error 只能发现整组为空。运行前逐项检查，避免旧构建目录漏跑部分用例。
+        $inventory = Invoke-Checked $ctest @('--test-dir',$BuildDir,'-C',$Configuration,'--show-only=json-v1') | ConvertFrom-Json
+        $enabled = foreach ($case in $inventory.tests) {
+            if (!($case.properties | Where-Object { $_.name -eq 'DISABLED' -and $_.value })) { $case.name }
+        }
+        foreach ($name in $nativeGroups) {
+            $missing = @($native[$name].Split('|') | Where-Object { $_ -cnotin $enabled })
+            if ($missing.Count) { throw "[$name] 缺少或禁用了原生测试 $($missing -join ', ')，请重新配置并构建 $BuildDir。" }
+        }
+    }
     $testsBuilt = $false
     $languageBuilt = $false
     foreach ($name in $Group) {
@@ -63,14 +90,6 @@ try {
         $mode = if ($publish) { 'Release win-x64' } else { $Configuration }
         Write-Host "[$name] $mode"
         if ($native.Contains($name)) {
-            $ctest = (Select-String '^CMAKE_CTEST_COMMAND:INTERNAL=' "$BuildDir/CMakeCache.txt").Line.Split('=',2)[1]
-            if ($name -in 'P1','P2' -or ($name -eq 'P2Desktop' -and $env:OS -eq 'Windows_NT') -or
-                (($name -in 'NativeBindings','Drawing','DataGrid') -and $Group -contains 'P0')) {
-                $inventory = Invoke-Checked $ctest @('--test-dir',$BuildDir,'-C',$Configuration,'--show-only=json-v1') | ConvertFrom-Json
-                foreach ($test in $native[$name].Split('|')) {
-                    if ($test -notin $inventory.tests.name) { throw "缺少原生测试 $test，请重新配置并构建 $BuildDir。" }
-                }
-            }
             Invoke-Checked $ctest @('--test-dir',$BuildDir,'-C',$Configuration,'-j','1','--no-tests=error','--output-on-failure','-R',("^(" + $native[$name] + ')$'),'--repeat',"until-fail:$Repeat")
             if ($name -notin 'P1','P2' -or $Group -contains 'P0' -or ($name -eq 'P2' -and $Group -contains 'P1')) { continue }
         }
@@ -132,6 +151,10 @@ try {
             }
             $env:SUNFLECK_REQUIRE_MSBUILD = '1'
             $env:SUNFLECK_TOOLKIT = (Resolve-Path samples/toolkit/MainWindow.fleck).Path
+            if ($name -eq 'Language') {
+                # Roslyn 从示例工程的默认 obj 读取 Toolkit 源生成器，Trim/Aot 的独立输出不能替代此还原。
+                Invoke-Checked dotnet @('restore','samples/toolkit/Services.csproj',"-p:Configuration=$Configuration",'-p:NuGetAudit=false')
+            }
             $parameters = @('devtools/tests/development/lsp-smoke.js',"devtools/tools/development/bin/$Configuration/net10.0/Sunfleck.Development.dll")
             if ($name -eq 'Rename') { $parameters += '--rename' }
             if ($name -eq 'WslcRename') {

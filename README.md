@@ -13,7 +13,7 @@
 | `docs` | `wvfeng/sunfleck-docs` |
 | `themes` | `wvfeng/sunfleck-themes`，可选 |
 
-各仓库独立发布。[Core SDK 1.3.4](https://github.com/wvfeng/sunfleck-core/releases/tag/v1.3.4) 与本工作区 1.3.4 配套。可下载对应平台的 SDK 或按下方步骤从源码安装，再查看[迁移清单](core/docs/sdk-migration.md)、[绑定指南](docs/guides/bindings.md)和[示例索引](samples/README.md)。
+各仓库独立发布。[Core SDK 1.3.5](https://github.com/wvfeng/sunfleck-core/releases/tag/v1.3.5) 与本工作区 1.3.5 配套。可下载对应平台的 SDK 或按下方步骤从源码安装，再查看[迁移清单](core/docs/sdk-migration.md)、[绑定指南](docs/guides/bindings.md)和[示例索引](samples/README.md)。
 
 | 想试用的功能 | 工作区入口 |
 |---|---|
@@ -45,12 +45,12 @@ dotnet build samples/counter/csharp/fleck/CounterFleck.csproj "-p:SunfleckSdkRoo
 
 ## 按改动选择回归组
 
-在工作区根目录用 PowerShell 运行 `./test-groups.ps1 -List`。脚本使用已构建的原生测试和已安装的 SDK。改动原生代码后先构建对应目标，改动 SDK 后先更新本地安装或用 `-SdkRoot` 指向本次安装。托管测试和语言服务器会在各自的组内构建。Windows 的 `Components` 组需要 Noto Sans Mono，按[字体说明](https://github.com/wvfeng/sunfleck-docs/blob/v1.3.4/site/assets/fonts/README.md)准备文件或将 `SunfleckTestFont` 环境变量设为字体路径。
+在工作区根目录用 PowerShell 运行 `./test-groups.ps1 -List`。脚本使用已构建的原生测试和已安装的 SDK。改动原生代码后先构建对应目标，改动 SDK 后先更新本地安装或用 `-SdkRoot` 指向本次安装。托管测试和语言服务器会在各自的组内构建。Windows 的 `Components` 组需要 Noto Sans Mono，按[字体说明](https://github.com/wvfeng/sunfleck-docs/blob/v1.3.5/site/assets/fonts/README.md)准备文件或将 `SunfleckTestFont` 环境变量设为字体路径。
 
 | 改动 | 建议组 |
 | --- | --- |
 | Fleck 字面量、编译资源与属性映射 | `FleckLiterals` |
-| 开发版自定义属性、附加属性、路由事件、动态子节点、自绘、装饰层、原生控件宿主和 DataGrid | `P0`，包含原生、安装版 SDK 和 DevTools 回归 |
+| 自定义属性、附加属性、路由事件、动态子节点、自绘、装饰层、原生控件宿主和 DataGrid | `P0`，包含原生、安装版 SDK 和 DevTools 回归 |
 | DataGrid 模板编辑、冻结列、单元格选区、行级提交和虚拟导航 | `DataGrid`，原生非交互回归 |
 | 节点自绘、装饰层、原生控件宿主、视觉布局和宿主绘制 | `Drawing`，涉及 C# 接口或安装包时运行 `P0` |
 | 属性、集合、选择与订阅 | `Bindings`，涉及原生实现时加 `NativeBindings` |
@@ -59,13 +59,13 @@ dotnet build samples/counter/csharp/fleck/CounterFleck.csproj "-p:SunfleckSdkRoo
 | DataGrid 与文本无障碍、文档分页、打印参数、安装版 SDK、日期控件、指针捕获与拖入反馈 | `P2`，Windows UI 自动化、真实窗口与系统投放另跑 `P2Desktop` |
 | 组件值转换、命令 | `Components`、`Commands` |
 | 反射、生成绑定、验证元数据 | `Bindings,Trim,Aot` |
-| 工程引用、生成符号、C++ 引用 | `Rename`，涉及公共索引或协议时加 `Language` |
+| 工程引用、生成符号、C++ 引用 | `Rename`，涉及公共索引或协议时加 `Language`。后者会先还原 `samples/toolkit/Services.csproj` 的依赖，供 Roslyn 加载源生成器 |
 | VS Code 缓冲区与重命名预览 | `EditorRename`，在隔离配置中运行真实宿主 |
 | WslcDesktop 嵌套路径预览 | `WslcRename`，只读检查表单绑定、字段声明和赋值 |
 | 停靠布局、主题 | `Dock` |
 | 捕获、拖动、浮窗、预览层 | `DockWindow`，排查偶发问题用 `DockGpu` |
 
-### 开发版 P0 回归
+### P0 回归
 
 沿用上面的 Windows 联调目录时，先开启原生测试，重新构建并安装当前源码。Windows 上按 `Components` 的要求准备字体。
 
@@ -78,9 +78,9 @@ cmake --install core/out/local --prefix sdk/local/windows-x64
 
 `P0` 依次运行 `NativeBindings`、`Drawing`、`DataGrid`、已安装 SDK 中的 C# `Consumer.csproj`、`Bindings`、`Components` 和 `Commands`。脚本会检查原生用例是否齐全，并对照源码检查安装的 Consumer 入口与 P0 测试源码。托管构建输出位于 `-BuildDir` 下的 `groups-p0/<配置>`，不会写入 SDK。组合指定上述组时，每组只运行一次。
 
-### 开发版 P1 回归
+### P1 回归
 
-使用同一次本地构建的原生测试和安装版 SDK。P1 逐项确认原生用例存在，再运行安装目录的 C# Consumer。联合运行 P0、P1 时只执行一次 Consumer。P1Desktop 需要交互桌面，覆盖模态窗口输入隔离、键盘、窗口状态和关闭流程。
+使用同一次本地构建的原生测试和安装版 SDK。所有原生组在运行前统一检查 CTest 清单，缺少或禁用预期用例时会报告组名和用例名并停止。Dock 窗口组按当前平台和构建启用的渲染后端检查。联合运行 P0、P1 时只执行一次安装版 C# Consumer。P1Desktop 需要交互桌面，覆盖模态窗口输入隔离、键盘、窗口状态和关闭流程。
 
 ```powershell
 ./test-groups.ps1 -Group P0,P1 -Configuration Release -BuildDir core/out/local -SdkRoot sdk/local/windows-x64
@@ -96,7 +96,7 @@ ctest --test-dir core/out/local -C Release -R '^drawing_context_desktop$' --no-t
 ctest --test-dir core/out/local -C Release -R '^drawing_context_d3d11$' --no-tests=error --output-on-failure
 ```
 
-### 开发版 P2 回归
+### P2 回归
 
 使用本地源码安装的 SDK。单跑 `P2` 时会检查原生用例清单和已安装的 C# Consumer，再编译运行。与 P0、P1 联合运行时共用一次 Consumer。
 
