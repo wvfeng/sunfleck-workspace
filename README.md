@@ -56,7 +56,7 @@ dotnet build samples/counter/csharp/fleck/CounterFleck.csproj "-p:SunfleckSdkRoo
 | 属性、集合、选择与订阅 | `Bindings`，涉及原生实现时加 `NativeBindings` |
 | 按键、焦点、选区、表格提交、关闭确认 | `Input`，桌面交互另跑 `InputDesktop` |
 | 文本编辑、控件及项模板、区域设置、模态窗口、反向绑定、集合分组及原 P1 用例 | `P1`，桌面窗口另跑 `P1Desktop` |
-| 文档分页、打印参数、安装版 SDK、日期控件、指针捕获与拖入反馈 | `P2`，Windows UI 自动化、真实窗口与系统投放另跑 `P2Desktop` |
+| DataGrid 与文本无障碍、文档分页、打印参数、安装版 SDK、日期控件、指针捕获与拖入反馈 | `P2`，Windows UI 自动化、真实窗口与系统投放另跑 `P2Desktop` |
 | 组件值转换、命令 | `Components`、`Commands` |
 | 反射、生成绑定、验证元数据 | `Bindings,Trim,Aot` |
 | 工程引用、生成符号、C++ 引用 | `Rename`，涉及公共索引或协议时加 `Language` |
@@ -103,6 +103,12 @@ ctest --test-dir core/out/local -C Release -R '^drawing_context_d3d11$' --no-tes
 ```powershell
 ./test-groups.ps1 -Group P2 -Configuration Release -BuildDir core/out/local -SdkRoot sdk/local/windows-x64
 ./test-groups.ps1 -Group P2Desktop -Configuration Release -BuildDir core/out/local
+```
+
+无障碍回归包含 [DataGrid 查询](core/docs/accessible-grid.md)、[文本范围](core/docs/uia-text.md)和 [Windows UI Automation 滚动](core/docs/uia-scroll.md)。`P2Desktop` 从独立进程读取表头、定位虚拟单元格、验证编辑焦点、操作 Unicode 文本范围，并核对文档滚动后的可见文本。若只需运行 Windows 客户端验收，可单独执行以下命令。
+
+```powershell
+ctest --test-dir core/out/local -C Release -R '^windows_accessibility(_patterns)?$' --no-tests=error --output-on-failure
 ```
 
 两个组均不会提交打印作业。要核对实际输出，可按[分页与打印说明](core/docs/document-print.md)手动指定全新的 PDF 路径。桌面组在解锁的 Windows 交互会话中串行执行，包含真实 UI Automation 客户端。

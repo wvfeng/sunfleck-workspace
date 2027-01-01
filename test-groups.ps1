@@ -19,8 +19,8 @@ $native = [ordered]@{
     InputDesktop = 'keyboard_desktop|window_closing_desktop|native_editing|win32_tree'
     P1 = 'decimal_bindings_c|decimal_bindings_cpp|decimal_view|decimal_component|editable_choice|window_state|virtual_navigation|text_converter|numeric_box|date_picker|text_editing|control_templates|item_types|modal_window|regional_settings|reverse_binding|collection_groups'
     P1Desktop = 'modal_window_desktop|window_state_desktop|keyboard_desktop|window_closing_desktop|win32_multi_window|native_editing'
-    P2 = 'document|document_pages|document_print|date_picker|pointer_capture|drag_feedback|keyboard|text_selection|hosted_text|editable_choice|virtual_navigation'
-    P2Desktop = 'windows_accessibility|pointer_capture_desktop|win32_drop|keyboard_desktop|native_editing|win32_multi_window'
+    P2 = 'accessible_grid|accessible_text|document|document_pages|document_print|date_picker|pointer_capture|drag_feedback|keyboard|text_selection|hosted_text|editable_choice|virtual_navigation'
+    P2Desktop = 'windows_accessibility_patterns|windows_accessibility|pointer_capture_desktop|win32_drop|keyboard_desktop|native_editing|win32_multi_window'
     FleckLiterals = 'fleck_literals|value_literals|fleck_validation|fleck_compiled_resource|fleck_components|fleck_binary_bindings|fleck_binary_selector|property_system|property_bindings|observable_collection|development_metadata'
     Drawing = 'drawing_context|adorner_layer|native_control_host|visual_layout|hosted_runtime'
     DataGrid = 'grid_commit|grid_editors|grid_frozen|grid_selection|grid_row_commit|virtual_navigation'
@@ -87,7 +87,8 @@ try {
             foreach ($file in 'Consumer.csproj','Program.cs','ExtendedPropertyChecks.cs','RoutedEventChecks.cs','NodeChildrenChecks.cs','DrawingChecks.cs','AdornerChecks.cs',
                     'NativeControlChecks.cs','GridCommitChecks.cs','GridEditorChecks.cs','GridFrozenChecks.cs','GridSelectionChecks.cs','GridRowCommitChecks.cs',
                     'TextEditingChecks.cs','ControlTemplateChecks.cs','ItemTypeChecks.cs','ModalWindowChecks.cs',
-                    'RegionalSettingsChecks.cs','ReverseBindingChecks.cs','CollectionGroupChecks.cs','DocumentPageChecks.cs') {
+                    'RegionalSettingsChecks.cs','ReverseBindingChecks.cs','CollectionGroupChecks.cs','DocumentPageChecks.cs',
+                    'AccessibleGridChecks.cs','AccessibleTextChecks.cs') {
                 if (!(Test-Path -LiteralPath "$examples/$file" -PathType Leaf) -or
                     (Get-FileHash -LiteralPath "$examples/$file").Hash -ne (Get-FileHash -LiteralPath "core/tests/sdk/consumer/$file").Hash) {
                     throw "安装版 SDK 的 $file 缺失或与当前源码不一致，请重新安装 SDK 并检查 -SdkRoot。"
