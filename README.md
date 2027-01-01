@@ -56,7 +56,7 @@ dotnet build samples/counter/csharp/fleck/CounterFleck.csproj "-p:SunfleckSdkRoo
 | 属性、集合、选择与订阅 | `Bindings`，涉及原生实现时加 `NativeBindings` |
 | 按键、焦点、选区、表格提交、关闭确认 | `Input`，桌面交互另跑 `InputDesktop` |
 | 文本编辑、控件及项模板、区域设置、模态窗口、反向绑定、集合分组及原 P1 用例 | `P1`，桌面窗口另跑 `P1Desktop` |
-| 日期控件、指针捕获与拖入反馈 | `P2`，真实窗口与系统投放另跑 `P2Desktop` |
+| 文档分页、打印参数、安装版 SDK、日期控件、指针捕获与拖入反馈 | `P2`，Windows UI 自动化、真实窗口与系统投放另跑 `P2Desktop` |
 | 组件值转换、命令 | `Components`、`Commands` |
 | 反射、生成绑定、验证元数据 | `Bindings,Trim,Aot` |
 | 工程引用、生成符号、C++ 引用 | `Rename`，涉及公共索引或协议时加 `Language` |
@@ -95,6 +95,17 @@ ctest --test-dir core/out/local -C Release -R '^adorner_layer_desktop$' --no-tes
 ctest --test-dir core/out/local -C Release -R '^drawing_context_desktop$' --no-tests=error --output-on-failure
 ctest --test-dir core/out/local -C Release -R '^drawing_context_d3d11$' --no-tests=error --output-on-failure
 ```
+
+### 开发版 P2 回归
+
+使用本地源码安装的 SDK。单跑 `P2` 时会检查原生用例清单和已安装的 C# Consumer，再编译运行。与 P0、P1 联合运行时共用一次 Consumer。
+
+```powershell
+./test-groups.ps1 -Group P2 -Configuration Release -BuildDir core/out/local -SdkRoot sdk/local/windows-x64
+./test-groups.ps1 -Group P2Desktop -Configuration Release -BuildDir core/out/local
+```
+
+两个组均不会提交打印作业。要核对实际输出，可按[分页与打印说明](core/docs/document-print.md)手动指定全新的 PDF 路径。桌面组在解锁的 Windows 交互会话中串行执行，包含真实 UI Automation 客户端。
 
 ### 其他回归示例
 
